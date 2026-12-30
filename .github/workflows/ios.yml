@@ -1,0 +1,45 @@
+name: iOS
+on:
+  push:
+    paths: [packages/ios/**, .github/workflows/ios.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.0-bookworm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+        working-directory: packages/ios/Core
+  app:
+    needs: core  # Minutes on a Mac cost ten times more.
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/ios
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install --quiet xcodegen && xcodegen
+      - name: Choose a simulator
+        run: echo "SIMULATOR=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')" >> "$GITHUB_ENV"
+      - name: Test
+        run: >
+          python3 UITests/stand_in.py xcodebuild test -quiet -project OdinsEye.xcodeproj -scheme OdinsEye
+          -destination "id=$SIMULATOR" -resultBundlePath result.xcresult CODE_SIGN_IDENTITY=-
+      - name: Take the result out
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results summary --path result.xcresult --compact | grep -oE '"failureText":"[^"]*"' || true
+          xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: packages/ios/screenshots
+          retention-days: 7

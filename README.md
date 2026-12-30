@@ -15,6 +15,9 @@ connect to `192.168.1.1:443`, and works on it from your server through the phone
 
 *The real app, with sample data.*
 
+There is also a native [iPhone app](#iphone) to chat with the agent and approve what it does. It does not lend the phone's
+senses or network.
+
 ## How it works
 
 ```mermaid
@@ -52,7 +55,8 @@ You need:
 - A Linux server with systemd, Python 3.11 or later, Git, OpenSSL, [Tailscale](https://tailscale.com/download) and
   [Claude Code](https://code.claude.com/docs) signed in (`claude auth login`).
 - A phone with Android 16 or later, with Tailscale on the same tailnet.
-- To build the app: JDK 17, the Android SDK and `adb`. It can be the server or another computer.
+- For an iPhone instead, see [below](#iphone).
+- To build the Android app: JDK 17, the Android SDK and `adb`. It can be the server or another computer.
 
 The steps install the `pro` environment, which is the one for daily use.
 
@@ -100,11 +104,40 @@ Android's settings.
 To update the gateway, run `deploy.sh pro` again. The [app](packages/android/README.md) and
 [gateway](packages/gateway/README.md) pages cover app updates, scheduled tasks, email, other models and logs.
 
+## iPhone
+
+| You approve what it does | It answers with options | Your own accounts and models |
+|---|---|---|
+| ![A command that the agent wants to run on the server, with the buttons No and Allow](docs/images/ios-approval.png) | ![An answer with a table and two options to choose](docs/images/ios-answer.png) | ![The screen to sign in to Claude or add a model with an API key](docs/images/ios-accounts.png) |
+
+It chats, sends photos and files, asks for your approval, shows pages and goes on with the answers that it left halfway.
+It has no senses, tunnel, scheduled tasks or notifications.
+
+**Its tests pass on a simulated iPhone, but nobody has used it on a real one yet.** There is no build to download: you need a
+Mac with Xcode, and Apple asks for a paid developer account to share it with others through TestFlight. An environment
+accepts one phone, so the iPhone takes the place of an Android phone paired with it.
+
+An iPhone only trusts a certificate from a known authority. Once the gateway is installed, turn on HTTPS certificates in Tailscale's
+admin console and, on the server, replace the gateway's certificate with one for its Tailscale name:
+
+```sh
+sudo tailscale set --operator=$USER   # once
+cd ~/.config/odinseye/pro
+tailscale cert --min-validity 720h --cert-file cert.pem --key-file key.pem SERVER.TAILNET.ts.net
+systemctl --user restart odinseye@pro
+```
+
+It lasts 90 days, so repeat the last two commands every month. An Android app built with the earlier certificate stops
+trusting the gateway. In the iPhone app, type `https://SERVER.TAILNET.ts.net:8791` and the pairing code.
+
+The [iPhone page](packages/ios/README.md) says how to build and test it.
+
 ## Structure
 
 | Path | Contents |
 |---|---|
-| [`packages/android`](packages/android) | Phone app, in Kotlin |
+| [`packages/android`](packages/android) | Android app, in Kotlin |
+| [`packages/ios`](packages/ios) | iPhone app, in Swift |
 | [`packages/gateway`](packages/gateway) | Home server service, in Python, with only the standard library |
 | [`docs/design.md`](docs/design.md) | Initial design |
 
@@ -123,6 +156,7 @@ A second environment, `dev`, can run next to `pro` on the same server and phone.
 ```sh
 cd packages/gateway && python3 -m unittest
 cd packages/android && ./gradlew :app:testDevDebugUnitTest
+cd packages/ios/Core && swift test   # also on Linux
 ```
 
 ## License
