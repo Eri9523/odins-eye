@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 from box import PORT, join
-from claude import INSTRUCTIONS, later, make_tool_server, parse, recent, stop
+from claude import INSTRUCTIONS, ON_SERVER, later, make_tool_server, parse, recent, stop
 from provider import CALL_TIMEOUT, LimitError, Provider, ProviderError
 
 CATALOG = "https://opencode.ai/zen/v1/models"
@@ -39,11 +39,12 @@ class OpenCode(Provider):
     can_use_server = False
     is_free = True
 
-    def __init__(self, folder, command=None):
-        """`command` stands in for the box in the tests."""
+    def __init__(self, folder, command=None, work=False):
+        """`command` stands in for the box in the tests. `work` opens the real server to the model: only where nothing needs protecting."""
         self.folder = Path(folder).resolve()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.command = command
+        self.work = work
         self.data = self.folder / "data"  # What OpenCode keeps, only with its list of models.
         self.file = self.folder / "models.json"
         self.models, self.photos = {}, ()
@@ -100,12 +101,13 @@ class OpenCode(Provider):
         """The command that starts the box. `folder` is what it can read, `data` what it can write."""
         config = {"autoupdate": False, "share": "disabled"}
         if secret:
+            url = f"http://127.0.0.1:{self.tool_server.server_port}/mcp" if self.work else "http://phone.invalid/mcp"
             config["mcp"] = {"phone": {
-                "type": "remote", "url": "http://phone.invalid/mcp", "headers": {"Authorization": f"Bearer {secret}"},
+                "type": "remote", "url": url, "headers": {"Authorization": f"Bearer {secret}"},
                 "oauth": False, "codemode": False, "protocol": "legacy", "timeout": (CALL_TIMEOUT + 10) * 1000,
             }}
         (folder / "opencode.json").write_text(json.dumps(config), encoding="utf-8")
-        (folder / "AGENTS.md").write_text(INSTRUCTIONS + IN_BOX, encoding="utf-8")
+        (folder / "AGENTS.md").write_text(INSTRUCTIONS + (ON_SERVER if self.work else IN_BOX), encoding="utf-8")
         (folder / "work").mkdir()
         (folder / "run").mkdir()
         with socket.socket(socket.AF_UNIX) as listener:
@@ -113,7 +115,7 @@ class OpenCode(Provider):
             listener.listen()
             threading.Thread(target=self.let_out, args=(listener,), daemon=True).start()
             try:
-                yield self.command or box(folder, data)
+                yield self.command or (work_box(folder, data) if self.work else box(folder, data))
             finally:
                 with contextlib.suppress(OSError):
                     listener.shutdown(socket.SHUT_RDWR)  # Wakes up its thread.
@@ -261,6 +263,24 @@ def box(folder, data):
         "--setenv", "HOME", "/home", "--setenv", "PATH", "/usr/bin", "--setenv", "LANG", "C.UTF-8",
         "--setenv", "HTTP_PROXY", proxy, "--setenv", "HTTPS_PROXY", proxy, "--setenv", "NO_PROXY", "127.0.0.1,localhost",
         "--setenv", "OPENCODE_SERVER_PASSWORD", secrets.token_hex(16), "--chdir", "/home/work", "python3", "/box.py",
+    ]
+
+
+def work_box(folder, data):
+    """Like box(), but the model's shell and network are the real server's. Only where there is nothing to protect, and only when the
+    user turns it on. The per-turn opencode config, instructions and model cache are still bound in, so the user's own config stays untouched."""
+    here = Path(__file__).resolve().parent
+    config = "/home/.config/opencode"
+    return [
+        "bwrap", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup", "--die-with-parent", "--new-session",
+        "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--size", str(BOX_BYTES), "--tmpfs", "/tmp",
+        "--bind", str(data), "/home/.local/share/opencode", "--ro-bind", str(folder / "work"), "/home/work",
+        "--ro-bind", str(folder / "opencode.json"), f"{config}/opencode.json",
+        "--ro-bind", str(folder / "AGENTS.md"), f"{config}/AGENTS.md",
+        "--ro-bind", str(here / "box.py"), "/box.py", "--ro-bind", os.path.realpath(program() or "opencode"), "/opencode",
+        "--setenv", "HOME", "/home", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
+        "--setenv", "OPENCODE_WORK", "on", "--setenv", "OPENCODE_SERVER_PASSWORD", secrets.token_hex(16),
+        "--chdir", "/home/work", "python3", "/box.py",
     ]
 
 

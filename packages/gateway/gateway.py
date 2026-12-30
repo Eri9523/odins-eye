@@ -374,6 +374,7 @@ def make_server(providers, store, pairing, address, tls=None, custom=None, apps=
                 last["limit"] = error.seconds
             except Exception as error:  # Whatever it was, the phone must not wait for ever.
                 print(f"{provider.name} failed: {error!r}", flush=True)
+                last = {"error": str(error).strip() or last["error"]}
             finally:
                 turn.close()
                 if turn.tunnel:
@@ -415,7 +416,7 @@ if __name__ == "__main__":
     context.load_cert_chain(folder / "cert.pem", folder / "key.pem")
     available = [Claude(folder / "claude")]
     if program():
-        available.append(OpenCode(folder / "opencode"))
+        available.append(OpenCode(folder / "opencode", work=os.environ.get("ODINSEYE_OPENCODE_WORK") == "on"))
         available[-1].watch()
     print(f"Listening on {listen[0]}:{listen[1]}", flush=True)
     server = make_server(

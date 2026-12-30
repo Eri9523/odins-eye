@@ -1,5 +1,6 @@
 """Runs OpenCode inside its box (see opencode.py). `python3 box.py models ID...` lists its models, once it knows these; with a model, it answers the prompt in stdin."""
 
+import os
 import socket
 import subprocess
 import sys
@@ -76,7 +77,8 @@ def has_phone():
 
 
 def main(model, *files):
-    threading.Thread(target=leave, args=(socket.create_server(("127.0.0.1", PORT)),), daemon=True).start()
+    if os.environ.get("OPENCODE_WORK") != "on":  # Off, the box has no network but this proxy; on, it uses the server's own.
+        threading.Thread(target=leave, args=(socket.create_server(("127.0.0.1", PORT)),), daemon=True).start()
     if model == "models":
         # At first it only knows the list that comes with it, while it gets the current one.
         for _ in range(LIST_TRIES):

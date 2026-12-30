@@ -138,6 +138,27 @@ class OpenCodeTest(unittest.TestCase):
             self.assertIsNone(public_address(host), host)
         self.assertEqual(public_address("1.1.1.1"), "1.1.1.1")
 
+    def test_work_mode_opens_the_server_only_when_on(self):
+        def command_for(work):
+            provider = OpenCode(self.folder / ("w" if work else "b"), work=work)
+            self.addCleanup(provider.close)
+            turn = self.folder / ("wt" if work else "bt")
+            turn.mkdir()
+            (turn / "data").mkdir()
+            with provider.boxed(turn, turn / "data", "secret") as command:
+                return command, (turn / "AGENTS.md").read_text(), json.loads((turn / "opencode.json").read_text())
+
+        off, off_agents, off_config = command_for(False)
+        self.assertIn("--unshare-all", off)
+        self.assertIn("empty box", off_agents)
+        self.assertEqual(off_config["mcp"]["phone"]["url"], "http://phone.invalid/mcp")
+
+        on, on_agents, on_config = command_for(True)
+        self.assertNotIn("--unshare-all", on)
+        self.assertNotIn("--unshare-net", on)
+        self.assertIn("home server", on_agents)
+        self.assertIn("127.0.0.1", on_config["mcp"]["phone"]["url"])
+
     @unittest.skipUnless(shutil.which("bwrap"), "needs bubblewrap")
     def test_box_has_nothing_of_the_server(self):
         secret = self.folder / "secret.txt"
