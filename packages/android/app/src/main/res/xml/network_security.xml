@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the gateway's own certificate is trusted. Each environment has one in its res/raw. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="@raw/gateway" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

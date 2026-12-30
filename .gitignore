@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+gateway-*.properties
+# The certificate of each gateway.
+packages/android/app/src/*/res/raw/gateway.*
+__pycache__/
+.venv/

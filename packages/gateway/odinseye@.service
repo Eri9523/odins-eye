@@ -1,0 +1,16 @@
+[Unit]
+Description=Odin's Eye gateway (%i)
+
+[Service]
+Environment=PATH=%h/.local/bin:%h/.opencode/bin:/usr/local/bin:/usr/bin:/bin
+Environment=ODINSEYE_CONFIG=%h/.config/odinseye/%i
+EnvironmentFile=%h/.config/odinseye/%i/service.conf
+WorkingDirectory=%h/odinseye/%i/packages/gateway
+ExecStart=/usr/bin/python3 gateway.py
+# Also covers starting before Tailscale has its address.
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
