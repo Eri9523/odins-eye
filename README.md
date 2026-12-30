@@ -9,6 +9,12 @@ phone what it can touch.
 For example, at a friend's house: "change the DNS of this router". Claude asks for a photo to identify it, asks to
 connect to `192.168.1.1:443`, and works on it from your server through the phone.
 
+| You approve what it touches | It shows what it is doing | You set each sense |
+|---|---|---|
+| ![A request to connect to the router at 192.168.1.1, with the buttons No and Allow](docs/images/approval.png) | ![A chat where the agent checks a router, with its list of steps](docs/images/chat.png) | ![The settings, where each sense is on Allow, Ask every time or Off](docs/images/senses.png) |
+
+*The real app, with sample data.*
+
 ## How it works
 
 ```mermaid
