@@ -74,7 +74,7 @@ object Senses {
             "Opens the camera so that the user takes a photo for you. Say in 'reason' what to point at.",
             """{"reason":{"type":"string","description":"Short request to the user, in their language"}}""",
             request = { phone, arguments -> phone.getString(R.string.ask_photo, arguments.optString("reason")) },
-            use = { phone, _ -> phone.photoForModel() },
+            use = { phone, _ -> phone.attachments.photoForModel() },
         ),
         Sense(
             "listen", R.string.sense_microphone,

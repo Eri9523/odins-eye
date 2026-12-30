@@ -21,7 +21,7 @@ class NoticeAction : BroadcastReceiver() {
         val chat = Chat(intent.getLongExtra(Notices.CHAT, 0), intent.getStringExtra("title").orEmpty(), 0)
         val tell = { isSent: Boolean -> Notices.replied(context, id, chat, text, isSent) }
         // Android may have closed the app, and the senses need it.
-        if (text.isNotEmpty()) MainActivity.current?.reply(chat, text, tell) ?: tell(false)
+        if (text.isNotEmpty()) MainActivity.current?.conversations?.reply(chat, text, tell) ?: tell(false)
     }
 
     companion object {

@@ -94,7 +94,7 @@ private fun TaskRows(phone: MainActivity) {
     val ui = phone.ui
     val tasks = ui.tasks
     Header(R.string.tasks, { ui.isInTasks = false }) {
-        IconButton(Icons.plus, stringResource(R.string.new_task)) { phone.editTask(Task()) }
+        IconButton(Icons.plus, stringResource(R.string.new_task)) { phone.taskActions.edit(Task()) }
     }
     Status(ui.taskStatus)
     if (tasks.isNullOrEmpty()) Column(
@@ -102,11 +102,11 @@ private fun TaskRows(phone: MainActivity) {
     ) {
         if (tasks == null) {
             Text(stringResource(R.string.tasks_offline), color = Colors.soft, textAlign = TextAlign.Center)
-            TextButton(phone::loadTasks) { Text(stringResource(R.string.try_again)) }
+            TextButton(phone.taskActions::load) { Text(stringResource(R.string.try_again)) }
         } else {
             Text(stringResource(R.string.no_tasks))
             Text(stringResource(R.string.no_tasks_hint), color = Colors.soft, fontSize = 14.sp, textAlign = TextAlign.Center)
-            Button({ phone.editTask(Task()) }, Modifier.padding(top = 12.dp).height(52.dp)) { Text(stringResource(R.string.new_task)) }
+            Button({ phone.taskActions.edit(Task()) }, Modifier.padding(top = 12.dp).height(52.dp)) { Text(stringResource(R.string.new_task)) }
         }
     } else LazyColumn(Modifier.padding(horizontal = 20.dp)) {
         items(tasks, key = { it.id ?: 0 }) { TaskRow(phone, it) }
@@ -116,14 +116,14 @@ private fun TaskRows(phone: MainActivity) {
 @Composable
 private fun TaskRow(phone: MainActivity, task: Task) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).clickable(role = Role.Button) { phone.editTask(task) }.padding(vertical = 14.dp)) {
+        Column(Modifier.weight(1f).clickable(role = Role.Button) { phone.taskActions.edit(task) }.padding(vertical = 14.dp)) {
             Text(task.name, color = if (task.isOn) Colors.ink else Colors.soft, fontWeight = FontWeight.Medium)
             Text(task.schedule(phone), color = Colors.soft, fontSize = 14.sp)
             val hasFailed = task.isOn && !task.isRunning && task.result == "failed"
             Text(lastTime(task), color = if (hasFailed) Colors.bad else Colors.soft, fontSize = 14.sp)
         }
         Switch(
-            task.isOn, { phone.saveTask(task.copy(isOn = it)) },
+            task.isOn, { phone.taskActions.save(task.copy(isOn = it)) },
             Modifier.padding(start = 12.dp).semantics { contentDescription = task.name },
             colors = SwitchDefaults.colors(
                 uncheckedThumbColor = Colors.soft, uncheckedTrackColor = Colors.raised, uncheckedBorderColor = Colors.soft,
@@ -185,10 +185,10 @@ private fun TaskForm(phone: MainActivity, task: Task) {
             for (sends in Sends.entries) Choice(stringResource(sends.title), sends == task.sends) { ui.task = task.copy(sends = sends) }
             if (task.id != null) {
                 Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
-                    FilledTonalButton({ phone.openResults(task) }, Modifier.weight(1f).heightIn(min = 52.dp), task.chat != null) {
+                    FilledTonalButton({ phone.taskActions.openResults(task) }, Modifier.weight(1f).heightIn(min = 52.dp), task.chat != null) {
                         Text(stringResource(R.string.task_results), textAlign = TextAlign.Center)
                     }
-                    FilledTonalButton({ phone.saveTask(task, tryNow = true) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    FilledTonalButton({ phone.taskActions.save(task, tryNow = true) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.task_try), textAlign = TextAlign.Center)
                     }
                 }
@@ -198,13 +198,13 @@ private fun TaskForm(phone: MainActivity, task: Task) {
             }
         }
         Status(ui.taskStatus)
-        Button({ phone.saveTask(task) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(52.dp)) {
+        Button({ phone.taskActions.save(task) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(52.dp)) {
             Text(stringResource(R.string.save))
         }
     }
     if (isDeleting) Ask(R.string.delete_task_title, R.string.delete_task_message, R.string.delete, { isDeleting = false }, {
         isDeleting = false
-        phone.deleteTask(task)
+        phone.taskActions.delete(task)
     })
 }
 

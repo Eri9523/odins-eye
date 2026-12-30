@@ -139,7 +139,7 @@ private fun gallery(phone: MainActivity, count: Int): JSONArray {
         val uri = ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, it.getLong(0))
         val label = "${date(phone, it.getLong(1) * 1000)}, album ${it.getString(2)}, phone:image/${it.getLong(0)}"
         content.put(text(label).getJSONObject(0))
-        content.put(Senses.image(phone.jpeg(uri)).getJSONObject(0))
+        content.put(Senses.image(phone.attachments.jpeg(uri)).getJSONObject(0))
     }
     return if (content.length() == 0) text("No photos") else content.put(text(PhoneLink.HINT.trim()).getJSONObject(0))
 }

@@ -2,6 +2,11 @@
 
 Kotlin and Compose app for the phone: chats by text, voice, photos and files, and the senses that the model can use. See [the design](../../docs/design.md).
 
+`MainActivity.kt` is the only screen of the app. It follows what Android tells it and gives each kind of work to one class: `Conversations`
+(messages and answers), `SenseCalls` (what the model asks of the phone, and the approvals), `Attachments`, `Voice`, `TaskActions`,
+`Providers`, `Connection`, `SignIn`, `Updater` and `Lock`. They share `UiState`, which the Compose functions draw: `App.kt` puts together
+`ConversationScreen.kt`, `Composer.kt`, `ChatList.kt`, `SettingsScreen.kt`, `TasksScreen.kt`, `Sheets.kt` and `Dialogs.kt`.
+
 The senses are in `Sense.kt`, `Surroundings.kt`, `Personal.kt`, `Actions.kt` and `Reach.kt`. To add one, add it to one of those
 lists; the gateway does not change. The user sets the level of
 each one in Settings. All start on, and the app asks on its first start whether to keep
@@ -9,7 +14,7 @@ them on. Those that
 start at `Level.ASK` need approval until the user allows them, or turns on auto mode for those with `canBeAuto`. `Access.kt` holds the levels and the apps that are never read.
 
 The interface is in English (default) and Spanish. To add a language, add its `values-LANG/strings.xml` and list it in
-`xml/locales.xml` and in `LANGUAGES` (`App.kt`).
+`xml/locales.xml` and in `LANGUAGES` (`SettingsScreen.kt`).
 
 The season (`Season.kt`) changes what falls behind the chat, the tree and the highlight color. It also leaves snow, petals, grass or dry
 leaves on the message field (`Cover.kt`), which a finger moves away. It follows the calendar, and the user can fix
