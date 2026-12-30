@@ -15,6 +15,8 @@ connect to `192.168.1.1:443`, and works on it from your server through the phone
 
 *The real app, with sample data.*
 
+The [guide](docs/guide.md) shows everything that you can do with it.
+
 There is also a native [iPhone app](#iphone) to chat with the agent and approve what it does. It does not lend the phone's
 senses or network.
 
