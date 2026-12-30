@@ -11,12 +11,13 @@ import signal
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from http_json import JsonHandler
-from provider import CALL_TIMEOUT, Provider, ProviderError, SignInError, failure
+from provider import CALL_TIMEOUT, LimitError, Provider, ProviderError, SignInError, failure
 
 TURN_TIMEOUT = 3600
 STOP_SECONDS = 5
@@ -328,7 +329,11 @@ class Claude(Provider):
             if is_signed_out and not self.is_custom:
                 raise SignInError("Claude is signed out")
             errors.seek(0)
-            raise ProviderError(last.get("result") or errors.read().strip() or "No answer")
+            text = last.get("result") or errors.read().strip()
+            seconds = limit_seconds(text)
+            if seconds is not None:
+                raise LimitError(text, seconds)
+            raise ProviderError(text or "No answer")
         if texts or not replies:
             replies.append("\n\n".join(texts))
         for reply in replies[:-1]:
@@ -375,6 +380,17 @@ class Custom(Claude):
                 return json.load(response)["data"][0]["id"]
         except (OSError, ValueError, LookupError, TypeError) as error:
             raise ProviderError(f"It does not list its models: {error!r}") from error
+
+
+def limit_seconds(text):
+    """If Claude Code reports the usage limit is reached, the seconds until it resets (0 if unknown); else None."""
+    if "usage limit" not in text.lower() and "rate limit" not in text.lower():
+        return None
+    when = re.search(r"\|\s*(\d{9,13})", text)  # Claude Code appends "|<unix reset time>".
+    if not when:
+        return 0
+    at = int(when.group(1))
+    return max(0, (at // 1000 if at > 10_000_000_000 else at) - int(time.time()))
 
 
 def recent(messages):

@@ -894,5 +894,15 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(recent(old[:4]), old[:4])
 
 
+class LimitTextTest(unittest.TestCase):
+    def test_reads_claudes_usage_limit(self):
+        from claude import limit_seconds
+        self.assertIsNone(limit_seconds("No answer"))
+        self.assertIsNone(limit_seconds("connection refused"))
+        self.assertEqual(limit_seconds("Claude AI usage limit reached"), 0)
+        self.assertAlmostEqual(limit_seconds(f"Claude AI usage limit reached|{int(time.time()) + 7200}"), 7200, delta=5)
+        self.assertEqual(limit_seconds(f"usage limit reached|{int(time.time()) - 100}"), 0, "a past reset is now")
+
+
 if __name__ == "__main__":
     unittest.main()

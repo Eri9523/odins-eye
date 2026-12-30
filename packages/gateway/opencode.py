@@ -267,13 +267,17 @@ def box(folder, data):
 
 
 def work_box(folder, data):
-    """Like box(), but the model's shell and network are the real server's. Only where there is nothing to protect, and only when the
-    user turns it on. The per-turn opencode config, instructions and model cache are still bound in, so the user's own config stays untouched."""
+    """Like box(), but the model's shell and network are the real server's: it sees the user's home (repos, keys, files), the real tools
+    and `/etc`, and reaches any network. Only where there is nothing to protect, and only when the user turns it on. opencode's own config
+    stays in a fresh tmpfs home, exactly as in box(), so the user's own config is untouched."""
     here = Path(__file__).resolve().parent
+    home = os.environ.get("HOME") or str(Path.home())  # The real home, bound in for the model to work on.
     config = "/home/.config/opencode"
     return [
-        "bwrap", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup", "--die-with-parent", "--new-session",
-        "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--size", str(BOX_BYTES), "--tmpfs", "/tmp",
+        "bwrap", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup", "--die-with-parent", "--new-session", "--clearenv",
+        "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+        "--ro-bind", "/etc", "/etc", "--proc", "/proc", "--dev", "/dev", "--size", str(BOX_BYTES), "--tmpfs", "/tmp",
+        "--tmpfs", "/home", "--bind", home, home,  # Fresh home for opencode; the real home mounted over it for the model to reach.
         "--bind", str(data), "/home/.local/share/opencode", "--ro-bind", str(folder / "work"), "/home/work",
         "--ro-bind", str(folder / "opencode.json"), f"{config}/opencode.json",
         "--ro-bind", str(folder / "AGENTS.md"), f"{config}/AGENTS.md",
