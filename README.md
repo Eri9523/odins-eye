@@ -118,3 +118,7 @@ A second environment, `dev`, can run next to `pro` on the same server and phone.
 cd packages/gateway && python3 -m unittest
 cd packages/android && ./gradlew :app:testDevDebugUnitTest
 ```
+
+## License
+
+[MIT](LICENSE)
